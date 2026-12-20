@@ -1,0 +1,35 @@
+{
+  "name": "bechinim",
+  "private": true,
+  "scripts": {
+    "generate": "npm run generate -w @bg/api",
+    "build": "npm run generate && npm run build -w @bg/contracts && npm run build -w @bg/api && npm run build -w @bg/web",
+    "dev": "npm run build -w @bg/contracts && concurrently -k \"npm run dev -w @bg/api\" \"npm run dev -w @bg/web\"",
+    "db:local": "node infra/local.mjs",
+    "db:up": "docker compose -f infra/compose.yaml up -d --wait",
+    "db:migrate": "npm run migrate -w @bg/api",
+    "db:seed": "node infra/seed.mjs",
+    "test": "vitest run",
+    "smoke": "node infra/smoke.mjs",
+    "smoke:auth": "node infra/auth-smoke.mjs",
+    "smoke:participation": "node infra/participation-smoke.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-postgis": "0.3.3",
+    "@electric-sql/pglite-socket": "0.3.4",
+    "@types/node": "^22",
+    "concurrently": "^9.2.1",
+    "pg": "^8.16.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.14"
+  }
+}

@@ -1,0 +1,19 @@
+name: bechinim
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: bechinim
+      POSTGRES_PASSWORD: local_only
+      POSTGRES_DB: bechinim
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bechinim -d bechinim"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+volumes:
+  pgdata:

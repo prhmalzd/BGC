@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id       String          @id @default(uuid()) @db.Uuid
+  nickname String
+  city     String @default("تهران")
+  account  Account?
+  hosted   Gathering[]
+  seats    Participation[]
+  shelf    UserGame[]
+  gameSubscriptions GameSubscription[]
+
+  @@map("profiles")
+}
+
+model Account {
+  id        String @id @default(uuid()) @db.Uuid
+  phone     String @unique
+  profileId String? @unique @db.Uuid
+  profile   Profile? @relation(fields: [profileId], references: [id])
+  onboardingDone Boolean @default(false)
+  sessions  AuthSession[]
+  @@map("accounts")
+}
+
+model AuthSession {
+  tokenHash String @id
+  accountId String @db.Uuid
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([accountId])
+  @@map("auth_sessions")
+}
+
+model VerificationChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  phone String
+  codeHash String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  attempts Int @default(0)
+  @@index([phone, createdAt])
+  @@map("verification_challenges")
+}
+
+model Game {
+  id      String          @id @default(uuid()) @db.Uuid
+  titleFa String
+  titleEn String
+  aliases String[]
+  coverUrl String?
+  minimumPlayers Int?
+  maximumPlayers Int?
+  shelf   UserGame[]
+  subscriptions GameSubscription[]
+  tables  GatheringGame[]
+
+  @@map("games")
+}
+
+model GameSubscription {
+  userId String @db.Uuid
+  gameId String @db.Uuid
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  @@id([userId, gameId])
+  @@map("game_subscriptions")
+}
+
+model UserGame {
+  userId   String  @db.Uuid
+  gameId   String  @db.Uuid
+  user     Profile @relation(fields: [userId], references: [id])
+  game     Game    @relation(fields: [gameId], references: [id])
+  owns     Boolean @default(false)
+  wants    Boolean @default(false)
+  teaches  Boolean @default(false)
+  played   Boolean @default(false)
+  favorite Boolean @default(false)
+
+  @@id([userId, gameId])
+  @@index([gameId, wants])
+  @@map("user_games")
+}
+
+model Cafe {
+  id       String                                @id @default(uuid()) @db.Uuid
+  name     String
+  city     String
+  area     String
+  address  String?
+  location Unsupported("geography(Point,4326)")?
+  tables   Gathering[]
+
+  @@map("cafes")
+}
+
+enum Plan {
+  FORMING
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum Seat {
+  INTERESTED
+  PENDING
+  CONFIRMED
+  WITHDRAWN
+  DECLINED
+}
+
+enum Booking {
+  UNKNOWN
+  UNRESERVED
+  PENDING
+  RESERVED
+  UNNECESSARY
+}
+
+enum CostKind {
+  UNKNOWN
+  FREE
+  FIXED
+  ORDER_REQUIRED
+}
+
+enum FeeKind {
+  UNKNOWN
+  FREE
+  FIXED
+  HOURLY
+  ORDER_REQUIRED
+}
+
+enum FeeSource {
+  ORGANIZER
+  VENUE
+}
+
+enum JoiningRule {
+  UNSPECIFIED
+  INSTANT
+  APPROVAL
+}
+
+enum ExperiencePreference {
+  ANY
+  BEGINNER_FRIENDLY
+  EXPERIENCED
+}
+
+enum GroupPreference {
+  ANY
+  WOMEN
+  MEN
+  MIXED
+  FAMILY
+}
+
+model Gathering {
+  id             String          @id @default(uuid()) @db.Uuid
+  hostId         String          @db.Uuid
+  host           Profile         @relation(fields: [hostId], references: [id])
+  city           String
+  area           String?
+  cafeId         String?         @db.Uuid
+  cafe           Cafe?           @relation(fields: [cafeId], references: [id])
+  startsAt       DateTime?       @db.Timestamptz(3)
+  endsAt         DateTime?       @db.Timestamptz(3)
+  description    String?
+  joiningRule    JoiningRule     @default(UNSPECIFIED)
+  experience     ExperiencePreference @default(ANY)
+  groupPreference GroupPreference @default(ANY)
+  minimumAge     Int?
+  maximumAge     Int?
+  capacity       Int?
+  externalGuests Int             @default(0)
+  teaching       Boolean         @default(false)
+  costKind       CostKind        @default(UNKNOWN)
+  costToman      Int?
+  visibility     String          @default("PUBLIC")
+  createKey      String?         @db.Uuid
+  revision       Int             @default(0)
+  plan           Plan            @default(FORMING)
+  booking        Booking         @default(UNKNOWN)
+  seats          Participation[]
+  games          GatheringGame[]
+  fees           GatheringFee[]
+  updates        GatheringUpdate[]
+
+  @@index([city, plan, startsAt])
+  @@unique([hostId, createKey])
+  @@map("gatherings")
+}
+
+model GatheringUpdate {
+  id String @id @default(uuid()) @db.Uuid
+  gatheringId String @db.Uuid
+  gathering Gathering @relation(fields: [gatheringId], references: [id], onDelete: Cascade)
+  kind String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  revision Int
+  @@index([gatheringId, createdAt])
+  @@map("gathering_updates")
+}
+
+model GatheringFee {
+  gatheringId String @db.Uuid
+  gathering   Gathering @relation(fields: [gatheringId], references: [id], onDelete: Cascade)
+  source      FeeSource
+  kind        FeeKind
+  amountToman Int?
+  note        String?
+
+  @@id([gatheringId, source])
+  @@map("gathering_fees")
+}
+
+model GatheringGame {
+  gatheringId String    @db.Uuid
+  gameId      String    @db.Uuid
+  gathering   Gathering @relation(fields: [gatheringId], references: [id])
+  game        Game      @relation(fields: [gameId], references: [id])
+
+  @@id([gatheringId, gameId])
+  @@index([gameId])
+  @@map("gathering_games")
+}
+
+model Participation {
+  gatheringId String    @db.Uuid
+  userId      String    @db.Uuid
+  gathering   Gathering @relation(fields: [gatheringId], references: [id])
+  user        Profile   @relation(fields: [userId], references: [id])
+  status      Seat
+
+  @@id([gatheringId, userId])
+  @@index([userId, status])
+  @@map("participations")
+}
