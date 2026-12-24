@@ -10,14 +10,42 @@ datasource db {
 model Profile {
   id       String          @id @default(uuid()) @db.Uuid
   nickname String
+  bio String?
+  avatar String?
+  tags String[] @default([])
+  playStyle String?
   city     String @default("تهران")
   account  Account?
   hosted   Gathering[]
   seats    Participation[]
   shelf    UserGame[]
+  notifications Notification[]
   gameSubscriptions GameSubscription[]
 
   @@map("profiles")
+}
+
+enum NotificationKind {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  CHANGED
+  CANCELLED
+  GAME_MATCH
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  recipientId String @db.Uuid
+  recipient Profile @relation(fields:[recipientId],references:[id],onDelete:Cascade)
+  tableId String @db.Uuid
+  table Gathering @relation(fields:[tableId],references:[id],onDelete:Cascade)
+  kind NotificationKind
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  readAt DateTime? @db.Timestamptz(3)
+  @@index([recipientId,createdAt])
+  @@index([recipientId,readAt])
+  @@map("notifications")
 }
 
 model Account {
@@ -62,6 +90,7 @@ model Game {
   shelf   UserGame[]
   subscriptions GameSubscription[]
   tables  GatheringGame[]
+  cafes   CafeGame[]
 
   @@map("games")
 }
@@ -97,10 +126,23 @@ model Cafe {
   city     String
   area     String
   address  String?
+  openingHours String?
+  contact String?
+  fees String?
   location Unsupported("geography(Point,4326)")?
   tables   Gathering[]
+  games    CafeGame[]
 
   @@map("cafes")
+}
+
+model CafeGame {
+  cafeId String @db.Uuid
+  gameId String @db.Uuid
+  cafe Cafe @relation(fields:[cafeId],references:[id],onDelete:Cascade)
+  game Game @relation(fields:[gameId],references:[id],onDelete:Cascade)
+  @@id([cafeId,gameId])
+  @@map("cafe_games")
 }
 
 enum Plan {
@@ -196,6 +238,7 @@ model Gathering {
   games          GatheringGame[]
   fees           GatheringFee[]
   updates        GatheringUpdate[]
+  notifications  Notification[]
 
   @@index([city, plan, startsAt])
   @@unique([hostId, createKey])

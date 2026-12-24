@@ -199,7 +199,7 @@ function TableContent({ table }: { table: TableDetails }) {
 export function TableDetailsPage() {
   const { id } = useParams();
   const { state } = useLocation();
-  const from = typeof state?.from === "string" && (state.from === "/" || state.from.startsWith("/?") || state.from === "/me/tables" || /^\/games\/[0-9a-f-]{36}$/i.test(state.from)) ? state.from : "/";
+  const from = typeof state?.from === "string" && (state.from === "/" || state.from.startsWith("/?") || state.from === "/me/tables" || state.from === "/me/alerts" || /^\/games\/[0-9a-f-]{36}$/i.test(state.from)) ? state.from : "/";
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["table-details", id],
     queryFn: async ({ signal }) => {
@@ -211,7 +211,7 @@ export function TableDetailsPage() {
   });
   const unavailable = error instanceof TableFetchError && error.status === 404;
   return <div className="page-stack table-details">
-    <Link to={from} className="preview-back"><ArrowRight size={20} aria-hidden="true" /> {from.startsWith("/games/")?"برگشت به بازی":"برگشت به میزها"}</Link>
+    <Link to={from} className="preview-back"><ArrowRight size={20} aria-hidden="true" /> {from.startsWith("/games/")?"برگشت به بازی":from==="/me/alerts"?"برگشت به اعلان‌ها":"برگشت به میزها"}</Link>
     {isPending ? <div role="status" className="discovery-message">در حال بارگذاری قرار…</div>
       : isError ? <Surface className="discovery-message"><h1>{unavailable ? "قرار در دسترس نیست" : "نتونستیم قرار رو پیدا کنیم"}</h1>
         {!unavailable && <Button variant="outline" onClick={() => void refetch()}>دوباره تلاش کن</Button>}

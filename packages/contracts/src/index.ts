@@ -11,6 +11,7 @@ export type Health = z.infer<typeof healthSchema>;
 export const discoveryFiltersSchema = z.object({
   q: z.string().trim().max(100).default(""),
   gameId: z.union([z.literal(""),z.string().uuid()]).default(""),
+  cafeId: z.union([z.literal(""),z.string().uuid()]).default(""),
   area: z.string().trim().max(80).default(""),
   date: z.enum(["any", "today", "tomorrow", "undated"]).default("any"),
   price: z.enum(["any", "free", "paid"]).default("any"),
@@ -23,6 +24,7 @@ export const publicTableSchema = z.object({
   city: z.string(),
   area: z.string().nullable(),
   cafeName: z.string().nullable(),
+  cafeId: z.string().uuid().nullable(),
   startsAt: z.string().nullable(),
   plan: z.enum(["FORMING", "SCHEDULED"]),
   booking: z.enum(["UNKNOWN", "UNRESERVED", "PENDING", "RESERVED", "UNNECESSARY"]),
@@ -125,6 +127,13 @@ export const myTableSchema = z.object({ table: tableDetailsSchema, host:z.boolea
 export const hostDraftSchema = z.object({ revision:z.number().int(), confirmedOthers:z.number().int().nonnegative(), draft:gatheringDraftSchema });
 export const hostDecisionSchema = revisionSchema.extend({ userId:z.string().uuid(), accept:z.boolean() });
 export const venueOptionSchema = z.object({id:z.string().uuid(),name:z.string(),area:z.string()});
+export const cafeCardSchema = venueOptionSchema.extend({
+  address:z.string().nullable(), openingHours:z.string().nullable(), contact:z.string().nullable(),
+  fees:z.string().nullable(), latitude:z.number().min(-90).max(90).nullable(),
+  longitude:z.number().min(-180).max(180).nullable(),
+  games:z.array(gameOptionSchema),
+});
+export type CafeCard = z.infer<typeof cafeCardSchema>;
 export const publishedGatheringSchema = z.object({id:z.string().uuid()});
 
 export const gameDetailSchema = gameOptionSchema.extend({
@@ -145,3 +154,24 @@ export function normalizeGameSearch(value:string) {
 export function emptyGameRelationships(gameId:string):GameRelationships {
   return {gameId,owns:false,wants:false,teaches:false,played:false,favorite:false};
 }
+
+export const profileTagsSchema = z.enum(["PLAYER","COLLECTOR","TEACHER","ORGANIZER","CAFE_OWNER"]);
+export const profileAvatarSchema = z.enum(["DICE","BOOK","COFFEE","SPARK"]);
+export const playStyleSchema = z.enum(["CASUAL","STRATEGY","COOPERATIVE","PARTY"]);
+export const profileEditSchema = profileInputSchema.extend({
+  bio:z.string().trim().max(280).nullable(),
+  avatar:profileAvatarSchema.nullable(),
+  tags:z.array(profileTagsSchema).max(5).refine(tags=>new Set(tags).size===tags.length),
+  playStyle:playStyleSchema.nullable(),
+});
+export type ProfileEdit=z.infer<typeof profileEditSchema>;
+export const privateProfileSchema=profileEditSchema.extend({
+  id:z.string().uuid(), favorites:z.array(gameOptionSchema),
+});
+export const notificationKindSchema=z.enum(["REQUESTED","ACCEPTED","DECLINED","CHANGED","CANCELLED","GAME_MATCH"]);
+export const notificationSchema=z.object({
+  id:z.string().uuid(),kind:notificationKindSchema,createdAt:z.string(),readAt:z.string().nullable(),
+  tableId:z.string().uuid().nullable(),title:z.string().nullable(),
+});
+export const inboxSchema=z.object({items:z.array(notificationSchema),unread:z.number().int().nonnegative()});
+export const readNotificationSchema=z.object({id:z.string().uuid().optional()});

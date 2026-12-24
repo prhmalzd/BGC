@@ -4,6 +4,8 @@
 
 **Goal** — Manage board game identity.
 
+**Phase 8 implementation** — The signed-in profile includes an editable display name, short bio, preset avatar, multiple descriptive roles and one play style. Favorites reflect the shelf. Profile details are private. Host review continues to show applicants’ display names. Custom avatar uploads and public profile visibility remain open.
+
 ## Behavior
 
 - Show avatar, nickname, city, short bio, identity tags, favorite games and play preferences. Link to [shelf](shelf.md) and [settings](settings.md).

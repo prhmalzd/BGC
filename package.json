@@ -12,7 +12,8 @@
     "test": "vitest run",
     "smoke": "node infra/smoke.mjs",
     "smoke:auth": "node infra/auth-smoke.mjs",
-    "smoke:participation": "node infra/participation-smoke.mjs"
+    "smoke:participation": "node infra/participation-smoke.mjs",
+    "smoke:games": "node infra/games-smoke.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",

@@ -2,7 +2,7 @@
 
 Bechinim helps people in Tehran turn “I want to play” into a seat at a board game table. A player should be able to join without introducing themselves to a group of strangers.
 
-**Stage** · Phase 5 local table creation, joining and management, authentication, onboarding and discovery. The [B logo](assets/logo.svg) is ready. BGC remains the workspace name.
+**Stage** · Phase 8 editable profiles, settings and in-app alerts are implemented. Local browser and regression checks for Phases 6–8 are deferred.
 
 ## Local development
 
@@ -32,6 +32,12 @@ Open [local app](http://127.0.0.1:5173) or [API documentation](http://127.0.0.1:
 Local mobile verification requires `AUTH_DEV_MODE=true` in apps/api/.env. Choose Profile and use a fictional Iranian mobile number such as 09991234567. The local verification code appears on the screen. Production mode disables test-code delivery and needs a real SMS adapter before launch. Run `npm.cmd run smoke:auth` against the local running app to exercise an isolated fictional account.
 
 Run `npm.cmd run smoke:participation` against the running local app for isolated host/player tests of publication, authorization, duplicate requests, simultaneous joins and approvals, withdrawal, change history and cancellation. It cancels the test gatherings afterwards. The PGlite test uses its local connection model. Repeat concurrency checks on standalone PostgreSQL before the pilot.
+
+For an existing checkout, restart the local database to apply new migrations. Run `npm.cmd run generate` with the API stopped, then seed and start the app as above. Open [بازی‌ها](http://127.0.0.1:5173/games), search for روت or Root, and open its detail page. Sign in to edit relationships and filter the result in [قفسه من](http://127.0.0.1:5173/me/shelf).
+
+Open [پروفایل](http://127.0.0.1:5173/me) to edit your display name, bio, preset avatar, roles and play style. Use [تنظیمات](http://127.0.0.1:5173/me/settings) to manage game subscriptions or sign out. With separate fictional accounts, subscribe to a game and publish a new public table for it from the other account. The subscriber receives an in-app alert under the header bell. Joining requests, approval decisions, edits and cancellations also generate alerts. Delivery starts with actions after the migration.
+
+Explore opens in the table list. Choose **کافه‌ها** to browse cafés without map tiles, or **نقشه** to load Leaflet with attributed OpenStreetMap tiles. The local seed includes one fictional café. No paid provider or API key is configured. Public tiles are best-effort and must follow the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/). Set `VITE_MAP_ENABLED=false` in `apps/web/.env.local` to disable the map, or configure `VITE_MAP_TILE_URL` and `VITE_MAP_ATTRIBUTION` together for another provider. Restart Vite after changing these values.
 
 In another terminal, run `npm.cmd run smoke` against the running development server and `npm.cmd test` for independent database checks. Stop the development server before running `npm.cmd run build` or regenerating Prisma on Windows, where the running API locks its query engine DLL.
 

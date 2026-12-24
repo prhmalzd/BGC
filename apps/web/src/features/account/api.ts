@@ -30,7 +30,7 @@ export function useSession() {
 export function safeNext(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\r\n]/.test(value)) return "/";
   const path = value.split(/[?#]/)[0];
-  return /^\/(?:tables\/(?:new|[0-9a-f-]{36}(?:\/edit)?)|me(?:\/tables|\/alerts|\/shelf)?|games(?:\/[0-9a-f-]{36})?)?$/i.test(path) ? value : "/";
+  return /^\/(?:tables\/(?:new|[0-9a-f-]{36}(?:\/edit)?)|me(?:\/tables|\/alerts|\/shelf|\/settings)?|games(?:\/[0-9a-f-]{36})?)?$/i.test(path) ? value : "/";
 }
 
 export const signinPath = (next: string) => `/signin?${new URLSearchParams({ next: safeNext(next) })}`;

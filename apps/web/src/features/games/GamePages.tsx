@@ -80,13 +80,16 @@ function PersonalGame({game}:{game:GameDetail}){
       const updated=gamePersonalSchema.parse(await gamesApi("/"+game.id+"/relationships",editing));
       client.setQueryData(personalKey,updated);
       setEditing(null);
-      await Promise.all([client.invalidateQueries({queryKey:["game-shelf",profile?.id]}),client.invalidateQueries({queryKey:["game-detail",game.id]})]);
+      await Promise.all([client.invalidateQueries({queryKey:["game-shelf",profile?.id]}),client.invalidateQueries({queryKey:["game-detail",game.id]}),client.invalidateQueries({queryKey:["private-profile",profile?.id]})]);
     }catch{setError("رابطه‌ها ذخیره نشدن. دوباره امتحان کن.");}
     finally{setBusy(false);}
   }
   async function setAlert(enabled:boolean){
     setBusy(true);setError("");
-    try{client.setQueryData(personalKey,gamePersonalSchema.parse(await gamesApi("/"+game.id+"/alerts",{enabled})));}
+    try{
+      client.setQueryData(personalKey,gamePersonalSchema.parse(await gamesApi("/"+game.id+"/alerts",{enabled})));
+      await client.invalidateQueries({queryKey:["game-subscriptions",profile?.id]});
+    }
     catch{setError("تنظیم اعلان ذخیره نشد.");}
     finally{setBusy(false);}
   }
@@ -109,7 +112,7 @@ function PersonalGame({game}:{game:GameDetail}){
     </Surface>
     <Surface className="detail-section">
       <h2><Bell size={20} aria-hidden="true"/> اعلان بازی</h2>
-      <p className="detail-muted">ترجیحت رو برای خبر گرفتن از میزهای جدید ذخیره کن. ارسال اعلان در مرحله بعد فعال می‌شه.</p>
+      <p className="detail-muted">وقتی میز جدیدی برای این بازی منتشر بشه، توی صندوق اعلان‌ها خبر می‌گیری.</p>
       <label className="editor-checkbox game-alert"><input type="checkbox" checked={personal.data.alertsEnabled} disabled={busy} onChange={event=>void setAlert(event.target.checked)}/> برای این بازی خبرم کن</label>
     </Surface>
     {error&&<p role="alert" className="account-error">{error}</p>}

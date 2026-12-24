@@ -6,7 +6,9 @@ import { Button, Surface } from "../ui/primitives";
 import type { ReactNode } from "react";
 import { DiscoverPage } from "../features/discover/DiscoverPage";
 import { TableDetailsPage } from "../features/tables/TableDetailsPage";
-import { AccountGate, OnboardingPage, ProfilePage, SignInPage } from "../features/account/AccountPages";
+import { AccountGate, OnboardingPage, SignInPage } from "../features/account/AccountPages";
+import { AlertsPage,ProfileDetailsPage,SettingsPage,useInbox } from "../features/account/AccountDetails";
+import { formatNumber } from "../ui/format";
 import { TableEditorPage } from "../features/tables/TableEditor";
 import { MyTablesPage } from "../features/tables/TableMembership";
 import { GameDetailPage,GamesPage,ShelfPage } from "../features/games/GamePages";
@@ -24,18 +26,20 @@ function Navigation() {
   return <nav className="bottom-nav" aria-label="ناوبری اصلی">
     {destinations.map(({ path, label, Icon }) => <NavLink key={path} end={path!=="/games"} to={path}
       state={path === "/tables/new" ? { from: location.pathname + location.search } : undefined}
-      className={({ isActive }) => `nav-item ${path === "/tables/new" ? "nav-create" : ""} ${isActive || (path==="/games" && location.pathname==="/me/shelf") ? "nav-item--active" : ""}`}>
+      className={({ isActive }) => `nav-item ${path === "/tables/new" ? "nav-create" : ""} ${isActive || (path==="/games" && location.pathname==="/me/shelf") || (path==="/me" && location.pathname==="/me/settings") ? "nav-item--active" : ""}`}>
       <span className="nav-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true" /></span><span>{label}</span>
     </NavLink>)}
   </nav>;
 }
 
 function Header() {
+  const {data}=useInbox();
+  const unread=data?.unread??0;
   return <header className="app-header">
     <Link className="brand" to="/" aria-label="بچینیم، صفحه اصلی"><img src="/logo.svg" width="36" height="36" alt="" /><span>بچینیم</span></Link>
     <span className="header-divider" aria-hidden="true" />
     <span className="city"><MapPin size={19} aria-hidden="true" /> تهران</span>
-    <NavLink className="icon-link header-alerts" to="/me/alerts" aria-label="اعلان‌ها"><Bell size={23} aria-hidden="true" /></NavLink>
+    <NavLink className="icon-link header-alerts" to="/me/alerts" aria-label={unread?`اعلان‌ها، ${formatNumber(unread)} خوانده‌نشده`:"اعلان‌ها"}><Bell size={23} aria-hidden="true" />{unread>0&&<span className="unread-badge" aria-hidden="true">{unread>99?"+۹۹":formatNumber(unread)}</span>}</NavLink>
   </header>;
 }
 
@@ -87,8 +91,9 @@ export function App({ status }: { status: ReactNode }) {
         <Route path="/games" element={<GamesPage />} />
         <Route path="/games/:id" element={<GameDetailPage />} />
         <Route path="/me/shelf" element={<AccountGate><ShelfPage /></AccountGate>} />
-        <Route path="/me" element={<AccountGate><ProfilePage /></AccountGate>} />
-        <Route path="/me/alerts" element={<AccountGate><Placeholder title="اعلان‌ها" description="خبرهای قرارهای بازی و بازی‌های مورد علاقه‌ات اینجا نمایش داده می‌شن." Icon={Bell} /></AccountGate>} />
+        <Route path="/me" element={<AccountGate><ProfileDetailsPage /></AccountGate>} />
+        <Route path="/me/settings" element={<AccountGate><SettingsPage /></AccountGate>} />
+        <Route path="/me/alerts" element={<AccountGate><AlertsPage /></AccountGate>} />
         <Route path="*" element={<Placeholder title="صفحه پیدا نشد" description="از صفحه اصلی دوباره شروع کن." Icon={Search}><Link className="ui-button ui-button--primary" to="/">پیدا کن</Link></Placeholder>} />
       </Routes>
     </main>

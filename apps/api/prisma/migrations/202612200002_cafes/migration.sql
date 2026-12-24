@@ -1,0 +1,6 @@
+ALTER TABLE cafes ADD COLUMN "openingHours" TEXT, ADD COLUMN contact TEXT, ADD COLUMN fees TEXT;
+CREATE TABLE cafe_games (
+  "cafeId" UUID NOT NULL REFERENCES cafes(id) ON DELETE CASCADE,
+  "gameId" UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  PRIMARY KEY ("cafeId","gameId")
+);

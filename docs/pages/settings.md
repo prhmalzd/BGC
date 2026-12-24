@@ -4,6 +4,8 @@
 
 **Goal** — Control privacy and alerts.
 
+**Phase 8 implementation** — Settings explains current visibility, lists active game alerts, supports unsubscribing without shelf changes, and provides sign-out. Alerts are delivered inside Bechinim. Blocking and configurable profile visibility remain for moderation work.
+
 ## Behavior
 
 - Group visibility preferences, optional game alerts, blocked accounts and sign-out. Phone numbers remain private. Location permission is optional.

@@ -10,6 +10,7 @@ try {
   await db.query(await readFile("infra/discovery-seed.sql", "utf8"));
   await db.query(await readFile("infra/details-seed.sql", "utf8"));
   await db.query(await readFile("infra/games-seed.sql", "utf8"));
+  await db.query(await readFile("infra/cafes-seed.sql", "utf8"));
   await db.query("COMMIT");
   console.log("Development fixtures present");
 } finally {

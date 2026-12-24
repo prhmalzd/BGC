@@ -40,7 +40,7 @@ function costSummary(row: Gathering): Pick<PublicTable, "costKind" | "costToman"
 function tableFields(row: Gathering) {
   return {
     id: row.id, city: row.city, area: row.area ?? row.cafe?.area ?? null,
-    cafeName: row.cafe?.name ?? null, startsAt: row.startsAt?.toISOString() ?? null,
+    cafeName: row.cafe?.name ?? null, cafeId:row.cafeId, startsAt: row.startsAt?.toISOString() ?? null,
     plan: row.plan, booking: row.booking, capacity: row.capacity,
     availableSeats: row.capacity === null ? null : Math.max(0, row.capacity - row.externalGuests - row._count.seats),
     teaching: row.teaching, ...costSummary(row),
@@ -75,6 +75,7 @@ export class DiscoveryService {
     };
     const and: Prisma.GatheringWhereInput[] = [base];
     if (filters.gameId) and.push({games:{some:{gameId:filters.gameId}}});
+    if (filters.cafeId) and.push({cafeId:filters.cafeId});
     if (filters.area) and.push({ OR: [{ area: filters.area }, { area: null, cafe: { area: filters.area } }] });
     if (filters.date === "undated") and.push({ startsAt: null });
     else if (filters.date !== "any") and.push({ startsAt: dayRange(filters.date, now) });

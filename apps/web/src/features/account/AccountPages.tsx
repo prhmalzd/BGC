@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { ArrowRight, Check, Search, UserRound } from "lucide-react";
+import { ArrowRight, Check, Search } from "lucide-react";
 import { challengeSchema, gameOptionSchema, normalizeDigits, phoneSchema, profileInputSchema, sessionSchema, discoveryResponseSchema } from "@bg/contracts";
 import type { AccountSession, GameRelationships, GameOption, PublicTable } from "@bg/contracts";
 import { emptyGameRelationships } from "@bg/contracts";
@@ -203,9 +203,3 @@ export function AccountGate({children}: {children:React.ReactNode}) {
   return children;
 }
 
-export function ProfilePage() {
-  const session=useSession();const client=useQueryClient();const navigate=useNavigate();
-  const [error,setError]=useState("");const [busy,setBusy]=useState(false);
-  async function logout(){setBusy(true);setError("");try{await accountApi("logout",{});client.setQueryData(sessionKey,null);navigate("/",{replace:true});}catch(error){setError(message(error));}finally{setBusy(false);}}
-  return <Surface className="account-panel"><span className="placeholder-icon"><UserRound size={28}/></span><h1>{session.data?.profile?.nickname}</h1><p>{session.data?.profile?.city}</p><Link className="ui-button ui-button--outline" to="/me/shelf">قفسه من</Link><Button variant="quiet" disabled={busy} onClick={()=>void logout()}>خروج از حساب</Button>{error&&<p role="alert">{error}</p>}</Surface>;
-}

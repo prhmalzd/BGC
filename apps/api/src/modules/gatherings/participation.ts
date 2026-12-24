@@ -7,6 +7,10 @@ import { AuthService, checkOrigin, type Request } from "../auth/auth";
 import { publicInclude, tableDetails, type Gathering } from "./discovery";
 
 type Tx = Prisma.TransactionClient;
+async function notifyPlayers(tx:Tx,tableId:string,hostId:string,kind:"CHANGED"|"CANCELLED"){
+  const seats=await tx.participation.findMany({where:{gatheringId:tableId,userId:{not:hostId},status:{in:["INTERESTED","PENDING","CONFIRMED"]}},select:{userId:true}});
+  if(seats.length)await tx.notification.createMany({data:seats.map(({userId:recipientId})=>({recipientId,tableId,kind}))});
+}
 function parse<T>(schema: { safeParse(value: unknown): {success:true;data:T}|{success:false} }, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new BadRequestException("Invalid input");
@@ -75,6 +79,13 @@ export class ParticipationService {
         seats:{create:{userId,status:"CONFIRMED"}},
         fees:{create:input.draft.fees},
       },select:{id:true}});
+      if(input.draft.gameIds.length&&(data.capacity===null||data.capacity>input.draft.existingPlayers)){
+        const recipients=await tx.gameSubscription.findMany({
+          where:{gameId:{in:input.draft.gameIds},userId:{not:userId},user:{city:input.draft.city,account:{is:{onboardingDone:true}}}},
+          select:{userId:true},distinct:["userId"],
+        });
+        if(recipients.length)await tx.notification.createMany({data:recipients.map(({userId:recipientId})=>({recipientId,tableId:row.id,kind:"GAME_MATCH"}))});
+      }
       return row;
     });
   }
@@ -93,6 +104,7 @@ export class ParticipationService {
         fees:{create:input.draft.fees},
         updates:{create:{kind:"CHANGED",revision:row.revision+1}},
       }});
+      await notifyPlayers(tx,id,userId,"CHANGED");
       return {id};
     });
   }
@@ -104,6 +116,7 @@ export class ParticipationService {
       checkRevision(row,revision);
       if(!open(row)) throw new ConflictException("Table closed");
       await tx.gathering.update({where:{id},data:{plan:"CANCELLED",revision:{increment:1},updates:{create:{kind:"CANCELLED",revision:row.revision+1}}}});
+      await notifyPlayers(tx,id,userId,"CANCELLED");
       return {id};
     });
   }
@@ -118,6 +131,7 @@ export class ParticipationService {
       if(row.capacity!==null && !available(row)) throw new ConflictException("Table full");
       const status=row.plan==="FORMING"||row.capacity===null ? "INTERESTED" : row.joiningRule==="INSTANT" ? "CONFIRMED" : "PENDING";
       await tx.participation.upsert({where:{gatheringId_userId:{gatheringId:id,userId}},create:{gatheringId:id,userId,status},update:{status}});
+      if(status==="PENDING")await tx.notification.create({data:{recipientId:row.hostId,tableId:id,kind:"REQUESTED"}});
       return {status};
     });
   }
@@ -142,6 +156,7 @@ export class ParticipationService {
       if(existing?.status!=="PENDING") throw new ConflictException("Request changed");
       if(input.accept && (row.plan!=="SCHEDULED" || !available(row))) throw new ConflictException("No available seats");
       await tx.participation.update({where:{gatheringId_userId:{gatheringId:id,userId:input.userId}},data:{status}});
+      await tx.notification.create({data:{recipientId:input.userId,tableId:id,kind:input.accept?"ACCEPTED":"DECLINED"}});
       return {status};
     });
   }

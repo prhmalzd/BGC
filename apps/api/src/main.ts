@@ -9,6 +9,8 @@ import { healthSchema } from "@bg/contracts";
 import { AuthController, AuthService } from "./modules/auth/auth";
 import { ParticipationController, ParticipationService } from "./modules/gatherings/participation";
 import { GamesController, GamesService } from "./modules/games/games";
+import { CafesController } from "./modules/gatherings/cafes";
+import { AccountDetailsController } from "./modules/account/account-details";
 
 @Controller("health")
 class HealthController {
@@ -30,7 +32,7 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController, DiscoveryController, AuthController, ParticipationController, GamesController], providers: [Database, DiscoveryService, AuthService, ParticipationService, GamesService] })
+@Module({ controllers: [HealthController, DiscoveryController, AuthController, ParticipationController, GamesController, CafesController, AccountDetailsController], providers: [Database, DiscoveryService, AuthService, ParticipationService, GamesService] })
 class AppModule {}
 
 async function start() {

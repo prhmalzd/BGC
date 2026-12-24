@@ -17,7 +17,7 @@ const makeDraft=(area:string|null=null):GatheringDraft=>({
     {source:"VENUE",kind:"UNKNOWN",amountToman:null,note:null},
   ],
 });
-type Stored={key:string;draft:GatheringDraft;preview:boolean;sourceGameId?:string};
+type Stored={key:string;draft:GatheringDraft;preview:boolean;sourceGameId?:string;sourceCafeId?:string;from?:string};
 function readDraft():Stored|null {
   try {const raw=sessionStorage.getItem(storageKey);return raw?JSON.parse(raw):null;}catch{return null;}
 }
@@ -54,14 +54,21 @@ function Editor({id,original}:{id?:string;original?:ReturnType<typeof hostDraftS
   const saved=useRef(id?null:readDraft());
   const requested=gameOptionSchema.shape.id.safeParse(params.get("gameId"));
   const sourceGameId=requested.success?requested.data:undefined;
+  const cafeParam=venueOptionSchema.shape.id.safeParse(params.get("cafeId"));
+  const sourceCafeId=cafeParam.success?cafeParam.data:undefined;
+  const newCafeContext=!!sourceCafeId&&saved.current?.sourceCafeId!==sourceCafeId;
+  const location=useLocation();
+  const returnCandidate=location.state?.from??saved.current?.from;
+  const returnPath=typeof returnCandidate==="string"&&(returnCandidate==="/"||returnCandidate.startsWith("/?"))?returnCandidate:"/";
   const newGameContext=!!sourceGameId&&saved.current?.sourceGameId!==sourceGameId;
   const [key]=useState(()=>saved.current?.key??crypto.randomUUID());
   const [draft,setDraft]=useState<GatheringDraft>(()=>{
-    const current=original?.draft??saved.current?.draft??{...makeDraft(params.get("area")),startsAt:suggestedTime(params.get("date"))};
+    const base=original?.draft??saved.current?.draft??{...makeDraft(params.get("area")),startsAt:suggestedTime(params.get("date"))};
+    const current=!id&&newCafeContext&&sourceCafeId?{...base,cafeId:sourceCafeId,area:params.get("area"),booking:"UNKNOWN" as const}:base;
     return !id&&newGameContext&&sourceGameId&&!current.gameIds.includes(sourceGameId)&&current.gameIds.length<5
       ? {...current,gameIds:[...current.gameIds,sourceGameId]}:current;
   });
-  const [preview,setPreview]=useState(newGameContext?false:saved.current?.preview??false);
+  const [preview,setPreview]=useState(newGameContext||newCafeContext?false:saved.current?.preview??false);
   const [advanced,setAdvanced]=useState(false);
   const [search,setSearch]=useState(params.get("q")??"");
   const [busy,setBusy]=useState(false);
@@ -71,7 +78,6 @@ function Editor({id,original}:{id?:string;original?:ReturnType<typeof hostDraftS
   const session=useSession();
   const client=useQueryClient();
   const navigate=useNavigate();
-  const location=useLocation();
   const games=useQuery({queryKey:["table-game-options",search],queryFn:async({signal})=>gameOptionSchema.array().parse(await accountApi("games?"+new URLSearchParams({q:search}),undefined,signal))});
   const allGames=useQuery({queryKey:["table-game-labels"],queryFn:async({signal})=>gameOptionSchema.array().parse(await accountApi("games",undefined,signal))});
   const venues=useQuery({queryKey:["table-venues"],queryFn:async({signal})=>venueOptionSchema.array().parse(await tableApi("venues",undefined,signal))});
@@ -81,7 +87,7 @@ function Editor({id,original}:{id?:string;original?:ReturnType<typeof hostDraftS
     const match=games.data.find(game=>[game.titleEn.toLowerCase(),game.titleFa].includes(search.trim().toLowerCase()));
     if(match){setDraft(current=>({...current,gameIds:[match.id]}));setPickedGames(current=>({...current,[match.id]:match.titleFa}));}
   },[games.data,search]);
-  useEffect(()=>{if(!id)sessionStorage.setItem(storageKey,JSON.stringify({key,draft,preview,sourceGameId}));},[id,key,draft,preview,sourceGameId]);
+  useEffect(()=>{if(!id)sessionStorage.setItem(storageKey,JSON.stringify({key,draft,preview,sourceGameId,sourceCafeId,from:returnPath}));},[id,key,draft,preview,sourceGameId,sourceCafeId,returnPath]);
   const change=<K extends keyof GatheringDraft>(field:K,value:GatheringDraft[K])=>{setDraft(current=>({...current,[field]:value}));setError("");};
   const gameLabels=draft.gameIds.map(gameId=>pickedGames[gameId]??allGames.data?.find(game=>game.id===gameId)?.titleFa??"بازی انتخاب‌شده");
   const selectedCafe=venues.data?.find(venue=>venue.id===draft.cafeId);
@@ -160,6 +166,6 @@ function Editor({id,original}:{id?:string;original?:ReturnType<typeof hostDraftS
     </Surface>}
     {error&&<p role="alert" className="account-error">{error}</p>}
     <Button onClick={()=>{if(validate())setPreview(true);}}>پیش‌نمایش قرار</Button>
-    <Link className="ui-button ui-button--quiet" to={id?"/tables/"+id:"/"}>برگشت</Link>
+    <Link className="ui-button ui-button--quiet" to={id?"/tables/"+id:returnPath}>برگشت</Link>
   </div>;
 }
